@@ -1,0 +1,55 @@
+# Nexa website deploy
+# Path in your repo: .github/workflows/main.yaml
+# Static site (index.html + assets), no build step. Publishes to GitHub Pages on every push to main.
+
+name: Deploy Nexa site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check the site folder
+        run: |
+          # Change this to "." if you put index.html at the repo root instead of in nexa-site/
+          SITE_DIR="nexa-site"
+          if [ ! -f "$SITE_DIR/index.html" ]; then
+            echo "index.html not found in $SITE_DIR"
+            exit 1
+          fi
+          touch "$SITE_DIR/.nojekyll"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: nexa-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
